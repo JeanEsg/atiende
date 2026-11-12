@@ -1,9 +1,11 @@
 package com.JeanEsguerra.atiende.ticket.controlador;
 
 import com.JeanEsguerra.atiende.ticket.dto.ActualizarEstadoTicketRequest;
+import com.JeanEsguerra.atiende.ticket.dto.AnalisisSentimientoRespuesta;
 import com.JeanEsguerra.atiende.ticket.dto.CrearTicketRequest;
 import com.JeanEsguerra.atiende.ticket.dto.TicketRespuesta;
 import com.JeanEsguerra.atiende.ticket.modelo.EstadoTicket;
+import com.JeanEsguerra.atiende.ticket.servicio.SentimientoServicio;
 import com.JeanEsguerra.atiende.ticket.servicio.TicketServicio;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -24,9 +26,11 @@ import java.util.List;
 public class TicketControlador {
 
     private final TicketServicio ticketServicio;
+    private final SentimientoServicio sentimientoServicio;
 
-    public TicketControlador(TicketServicio ticketServicio) {
+    public TicketControlador(TicketServicio ticketServicio, SentimientoServicio sentimientoServicio) {
         this.ticketServicio = ticketServicio;
+        this.sentimientoServicio = sentimientoServicio;
     }
 
     @PostMapping
@@ -49,5 +53,10 @@ public class TicketControlador {
     public TicketRespuesta cambiarEstado(@PathVariable Long id,
                                          @Valid @RequestBody ActualizarEstadoTicketRequest request) {
         return ticketServicio.cambiarEstado(id, request);
+    }
+
+    @PostMapping("/{id}/sentimiento")
+    public AnalisisSentimientoRespuesta analizarSentimiento(@PathVariable Long id) {
+        return sentimientoServicio.analizarSentimiento(id);
     }
 }

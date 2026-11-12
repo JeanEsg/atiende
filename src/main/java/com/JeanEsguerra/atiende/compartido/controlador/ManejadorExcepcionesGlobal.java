@@ -1,6 +1,8 @@
 package com.JeanEsguerra.atiende.compartido.controlador;
 
 import com.JeanEsguerra.atiende.compartido.dto.ErrorRespuesta;
+import com.JeanEsguerra.atiende.ia.excepcion.IaNoDisponibleException;
+import com.JeanEsguerra.atiende.ia.excepcion.RespuestaIaInvalidaException;
 import com.JeanEsguerra.atiende.ticket.excepcion.TicketNoEncontradoException;
 import com.JeanEsguerra.atiende.ticket.excepcion.TransicionEstadoNoPermitidaException;
 import org.springframework.http.HttpStatus;
@@ -67,6 +69,28 @@ public class ManejadorExcepcionesGlobal {
                 LocalDateTime.now()
         );
         return ResponseEntity.status(HttpStatus.CONFLICT).body(respuesta);
+    }
+
+    @ExceptionHandler(RespuestaIaInvalidaException.class)
+    public ResponseEntity<ErrorRespuesta> manejarRespuestaIaInvalida(RespuestaIaInvalidaException ex) {
+        ErrorRespuesta respuesta = new ErrorRespuesta(
+                HttpStatus.BAD_GATEWAY.value(),
+                HttpStatus.BAD_GATEWAY.getReasonPhrase(),
+                ex.getMessage(),
+                LocalDateTime.now()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(respuesta);
+    }
+
+    @ExceptionHandler(IaNoDisponibleException.class)
+    public ResponseEntity<ErrorRespuesta> manejarIaNoDisponible(IaNoDisponibleException ex) {
+        ErrorRespuesta respuesta = new ErrorRespuesta(
+                HttpStatus.SERVICE_UNAVAILABLE.value(),
+                HttpStatus.SERVICE_UNAVAILABLE.getReasonPhrase(),
+                ex.getMessage(),
+                LocalDateTime.now()
+        );
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(respuesta);
     }
 
     @ExceptionHandler(Exception.class)

@@ -1,0 +1,140 @@
+package com.JeanEsguerra.atiende.ia;
+
+import com.JeanEsguerra.atiende.ia.dto.RespuestaIA;
+import com.JeanEsguerra.atiende.ia.excepcion.IaNoDisponibleException;
+import com.JeanEsguerra.atiende.ia.excepcion.ProveedorIAException;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+class AsistenteIATest {
+
+    @Test
+    @DisplayName("completar_primerProveedorExitoso_retornaRespuestaSinInvocarSegundo")
+    void completar_primerProveedorExitoso_retornaRespuestaSinInvocarSegundo() {
+        RespuestaIA respuestaEsperada = new RespuestaIA(
+                "MOLESTO", "openai", "gemini-3.5-flash-lite", 15, 2, BigDecimal.ZERO, 100L
+        );
+        ProveedorStub p1 = new ProveedorStub("openai", respuestaEsperada);
+        ProveedorStub p2 = new ProveedorStub("claude", new RespuestaIA("NEUTRAL", "claude", "modelo", 10, 1, BigDecimal.ZERO, 50L));
+
+        AsistenteIA asistenteIA = new AsistenteIA(List.of(p1, p2));
+        RespuestaIA respuesta = asistenteIA.completar("instrucciones", "mensaje");
+
+        assertNotNull(respuesta);
+        assertEquals("MOLESTO", respuesta.texto());
+        assertEquals("openai", respuesta.proveedor());
+        assertEquals(1, p1.getLlamadas());
+        assertEquals(0, p2.getLlamadas());
+    }
+
+    @Test
+    @DisplayName("completar_primerProveedorFallaConfiguracion_intentaSegundoConExito")
+    void completar_primerProveedorFallaConfiguracion_intentaSegundoConExito() {
+        ProveedorStub p1 = new ProveedorStub("openai", ProveedorIAException.desdeEstadoHttp("openai", 401));
+        RespuestaIA respuestaRespaldo = new RespuestaIA(
+                "MOLESTO", "claude", "claude-3-5-sonnet", 25, 2, BigDecimal.ZERO, 150L
+        );
+        ProveedorStub p2 = new ProveedorStub("claude", respuestaRespaldo);
+
+        AsistenteIA asistenteIA = new AsistenteIA(List.of(p1, p2));
+        RespuestaIA respuesta = asistenteIA.completar("instrucciones", "mensaje");
+
+        assertNotNull(respuesta);
+        assertEquals("MOLESTO", respuesta.texto());
+        assertEquals("claude", respuesta.proveedor());
+        assertEquals(1, p1.getLlamadas());
+        assertEquals(1, p2.getLlamadas());
+    }
+
+    @Test
+    @DisplayName("completar_primerProveedorFallaTemporal_intentaSegundoConExito")
+    void completar_primerProveedorFallaTemporal_intentaSegundoConExito() {
+        ProveedorStub p1 = new ProveedorStub("openai", new ProveedorIAException("openai", "tiempo agotado", false));
+        RespuestaIA respuestaRespaldo = new RespuestaIA(
+                "NEUTRAL", "claude", "claude-3-5-sonnet", 25, 2, BigDecimal.ZERO, 150L
+        );
+        ProveedorStub p2 = new ProveedorStub("claude", respuestaRespaldo);
+
+        AsistenteIA asistenteIA = new AsistenteIA(List.of(p1, p2));
+        RespuestaIA respuesta = asistenteIA.completar("instrucciones", "mensaje");
+
+        assertNotNull(respuesta);
+        assertEquals("NEUTRAL", respuesta.texto());
+        assertEquals("claude", respuesta.proveedor());
+        assertEquals(1, p1.getLlamadas());
+        assertEquals(1, p2.getLlamadas());
+    }
+
+    @Test
+    @DisplayName("completar_todosProveedoresFallan_lanzaIaNoDisponibleException")
+    void completar_todosProveedoresFallan_lanzaIaNoDisponibleException() {
+        ProveedorStub p1 = new ProveedorStub("openai", ProveedorIAException.desdeEstadoHttp("openai", 401));
+        ProveedorStub p2 = new ProveedorStub("claude", new ProveedorIAException("claude", "sin conexión", false));
+
+        AsistenteIA asistenteIA = new AsistenteIA(List.of(p1, p2));
+
+        assertThrows(
+                IaNoDisponibleException.class,
+                () -> asistenteIA.completar("instrucciones", "mensaje")
+        );
+        assertEquals(1, p1.getLlamadas());
+        assertEquals(1, p2.getLlamadas());
+    }
+
+    @Test
+    @DisplayName("completar_sinProveedores_lanzaIaNoDisponibleException")
+    void completar_sinProveedores_lanzaIaNoDisponibleException() {
+        AsistenteIA asistenteIA = new AsistenteIA(List.of());
+
+        assertThrows(
+                IaNoDisponibleException.class,
+                () -> asistenteIA.completar("instrucciones", "mensaje")
+        );
+    }
+
+    private static class ProveedorStub implements ProveedorIA {
+        private final String nombre;
+        private final RespuestaIA respuesta;
+        private final RuntimeException excepcion;
+        private int llamadas = 0;
+
+        ProveedorStub(String nombre, RespuestaIA respuesta) {
+            this(nombre, respuesta, null);
+        }
+
+        ProveedorStub(String nombre, RuntimeException excepcion) {
+            this(nombre, null, excepcion);
+        }
+
+        private ProveedorStub(String nombre, RespuestaIA respuesta, RuntimeException excepcion) {
+            this.nombre = nombre;
+            this.respuesta = respuesta;
+            this.excepcion = excepcion;
+        }
+
+        @Override
+        public String nombre() {
+            return nombre;
+        }
+
+        @Override
+        public RespuestaIA completar(String instrucciones, String mensaje) {
+            llamadas++;
+            if (excepcion != null) {
+                throw excepcion;
+            }
+            return respuesta;
+        }
+
+        public int getLlamadas() {
+            return llamadas;
+        }
+    }
+}
