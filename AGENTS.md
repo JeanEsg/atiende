@@ -9,7 +9,7 @@ Antes de cambiar reglas de negocio, lee `SPEC.md`: es la fuente de verdad.
 - Configuración solo en `application.properties`. Nunca `application.yml` ni perfiles.
 
 ## Arquitectura
-- Paquete base `com.JeanEsguerra.atiende`, organizado por dominio: `ticket/`, `pedido/`, `chat/`, `ia/`, `compartido/`.
+- Paquete base `com.devsenior.atiende`, organizado por dominio: `ticket/`, `pedido/`, `chat/`, `ia/`, `automatizacion/`, `reporte/`, `compartido/`.
 - Capas: Controller → Service → Repository. El Controller no tiene lógica de negocio.
 - DTOs como `record` en `<dominio>/dto`. Nunca expongas entidades JPA en la API.
 - Un mapper propio por dominio (`@Component`), sin librerías de mapeo.
@@ -37,7 +37,12 @@ Antes de cambiar reglas de negocio, lee `SPEC.md`: es la fuente de verdad.
 - Los prompts viven en `src/main/resources/prompts/*.txt` y se cargan con `BibliotecaPrompts`. Nunca escribas un prompt dentro de una clase Java ni modifiques un `.txt` sin que te lo pida.
 - El texto del cliente va siempre como mensaje, nunca dentro de las instrucciones.
 - Toda respuesta JSON de la IA se lee con `LectorJsonIA` y se valida antes de usarla.
-- Los cálculos (fechas, días, dinero) los hace Java, nunca la IA.
+- Los cálculos (fechas, días, dinero, puntajes) los hace Java, nunca la IA.
+- La IA nunca toma una decisión con efecto real (pagos, despachos, envíos): solo extrae o redacta.
+
+## Automatización
+- Los procesos programados viven en `automatizacion/` y leen su ritmo de `application.properties`; nunca valores fijos en `@Scheduled`.
+- Un proceso programado nunca deja escapar una excepción de IA: la registra y decide según la SPEC.
 
 ## Límites
 - No agregues dependencias al `pom.xml` sin preguntarme.

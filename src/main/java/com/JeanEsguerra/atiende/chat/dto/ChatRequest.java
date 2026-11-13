@@ -23,5 +23,11 @@ public record ChatRequest(
         @Valid
         List<TurnoChat> historial
 ) {
-}
+    public enum Rol {
+        CLIENTE,
+        ASISTENTE
+    }
 
+    public record Turno(RolTurno rol, String texto) {
+    }
+}

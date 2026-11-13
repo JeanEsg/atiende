@@ -2,8 +2,8 @@ package com.JeanEsguerra.atiende.chat.servicio;
 
 import com.JeanEsguerra.atiende.chat.dto.ChatRequest;
 import com.JeanEsguerra.atiende.chat.dto.ChatResponse;
-import com.JeanEsguerra.atiende.chat.dto.ChatbotIA;
 import com.JeanEsguerra.atiende.chat.dto.RolTurno;
+import com.JeanEsguerra.atiende.chat.dto.TurnoChat;
 import com.JeanEsguerra.atiende.ia.AsistenteIA;
 import com.JeanEsguerra.atiende.ia.BibliotecaPrompts;
 import com.JeanEsguerra.atiende.ia.LectorJsonIA;
@@ -17,21 +17,21 @@ import com.JeanEsguerra.atiende.ticket.modelo.CanalTicket;
 import com.JeanEsguerra.atiende.ticket.servicio.TicketServicio;
 import org.springframework.stereotype.Service;
 
-import java.text.Normalizer;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
 public class ChatbotService {
 
-    private static final String MENSAJE_SEGURO_PROMESA =
-            "Para gestionar solicitudes sobre descuentos, cupones o reembolsos, he comunicado tu caso a un asesor de nuestro equipo humano que te contactará pronto.";
+    record RespuestaChatbotIA(String respuesta, boolean escalar) {
+    }
 
-    private static final Pattern PATRON_PROMESAS = Pattern.compile(
-            "\\b(cupon|cupones|descuento|descuentos|reembolso|reembolsos)\\b",
-            Pattern.CASE_INSENSITIVE
-    );
+    private static final int MAXIMO_MENSAJE_TICKET = 2000;
+    private static final List<String> PROMESAS_PROHIBIDAS = List.of("cupón", "cupon", "descuento", "reembols");
+    private static final String RESPUESTA_SEGURA =
+            "Una persona de nuestro equipo revisará su solicitud y lo contactará pronto.";
 
     private final PedidoService pedidoService;
     private final TicketServicio ticketServicio;
@@ -39,13 +39,9 @@ public class ChatbotService {
     private final BibliotecaPrompts bibliotecaPrompts;
     private final LectorJsonIA lectorJsonIA;
 
-    public ChatbotService(
-            PedidoService pedidoService,
-            TicketServicio ticketServicio,
-            AsistenteIA asistenteIA,
-            BibliotecaPrompts bibliotecaPrompts,
-            LectorJsonIA lectorJsonIA
-    ) {
+    public ChatbotService(PedidoService pedidoService, TicketServicio ticketServicio,
+                          AsistenteIA asistenteIA, BibliotecaPrompts bibliotecaPrompts,
+                          LectorJsonIA lectorJsonIA) {
         this.pedidoService = pedidoService;
         this.ticketServicio = ticketServicio;
         this.asistenteIA = asistenteIA;
@@ -53,82 +49,50 @@ public class ChatbotService {
         this.lectorJsonIA = lectorJsonIA;
     }
 
-    public ChatResponse conversar(ChatRequest request) {
-        String datosVerificados = request.numeroPedido() != null
-                ? pedidoService.datosVerificados(request.numeroPedido())
-                : "";
-
-        if (datosVerificados == null || datosVerificados.isBlank()) {
-            datosVerificados = "No hay datos verificados para este pedido.";
-        }
-
-        Map<String, String> variables = Map.of(
+    public ChatResponse responder(ChatRequest request) {
+        String datos = pedidoService.datosVerificados(request.numeroPedido());
+        String instrucciones = bibliotecaPrompts.cargar("chatbot", Map.of(
                 "cliente", request.clienteNombre(),
-                "datos", datosVerificados
-        );
+                "datos", datos != null ? datos : ""));
+        RespuestaIA respuesta = asistenteIA.completar(instrucciones, comoConversacion(request.historial()));
 
-        String instrucciones = bibliotecaPrompts.cargar("chatbot", variables);
-
-        String conversacion = request.historial().stream()
-                .map(t -> (t.rol() == RolTurno.CLIENTE ? "Cliente: " : "Grano: ") + t.texto().trim())
-                .collect(Collectors.joining("\n"));
-
-        RespuestaIA respuestaIA = asistenteIA.completar(instrucciones, conversacion);
-
-        ChatbotIA chatbotIA = lectorJsonIA.leer(respuestaIA, ChatbotIA.class);
-        if (chatbotIA == null || chatbotIA.respuesta() == null || chatbotIA.respuesta().isBlank() || chatbotIA.escalar() == null) {
-            throw new RespuestaIaInvalidaException("La respuesta del chatbot devuelta por la IA no es válida");
+        RespuestaChatbotIA chatbot = lectorJsonIA.leer(respuesta, RespuestaChatbotIA.class);
+        if (chatbot.respuesta() == null || chatbot.respuesta().isBlank()) {
+            throw new RespuestaIaInvalidaException("La respuesta del chatbot devuelta por la IA está vacía");
         }
 
-        String textoRespuesta = chatbotIA.respuesta().trim();
-        boolean debeEscalar = Boolean.TRUE.equals(chatbotIA.escalar());
-
-        if (prometeBeneficioNoPermitido(textoRespuesta)) {
-            textoRespuesta = MENSAJE_SEGURO_PROMESA;
-            debeEscalar = true;
+        if (prometeAlgoNoPermitido(chatbot.respuesta())) {
+            return new ChatResponse(RESPUESTA_SEGURA, true, escalarATicket(request), FacturaIA.de(respuesta));
         }
-
-        Long ticketId = null;
-        if (debeEscalar) {
-            String mensajesCliente = request.historial().stream()
-                    .filter(t -> t.rol() == RolTurno.CLIENTE)
-                    .map(t -> t.texto().trim())
-                    .collect(Collectors.joining("\n"));
-
-            if (mensajesCliente.isBlank()) {
-                mensajesCliente = "Solicitud de atención humana desde el chat web.";
-            }
-
-            if (mensajesCliente.length() > 2000) {
-                mensajesCliente = mensajesCliente.substring(0, 2000);
-            }
-
-            CrearTicketRequest ticketRequest = new CrearTicketRequest(
-                    request.clienteNombre(),
-                    request.clienteContacto(),
-                    CanalTicket.CHAT_WEB,
-                    mensajesCliente
-            );
-
-            TicketRespuesta ticketCreado = ticketServicio.crear(ticketRequest);
-            ticketId = ticketCreado.id();
-        }
-
-        return new ChatResponse(
-                textoRespuesta,
-                debeEscalar,
-                ticketId,
-                FacturaIA.de(respuestaIA)
-        );
+        Long ticketId = chatbot.escalar() ? escalarATicket(request) : null;
+        return new ChatResponse(chatbot.respuesta(), chatbot.escalar(), ticketId, FacturaIA.de(respuesta));
     }
 
-    private boolean prometeBeneficioNoPermitido(String texto) {
-        if (texto == null) {
-            return false;
+    public ChatResponse conversar(ChatRequest request) {
+        return responder(request);
+    }
+
+    private boolean prometeAlgoNoPermitido(String respuesta) {
+        String texto = respuesta.toLowerCase(Locale.ROOT);
+        return PROMESAS_PROHIBIDAS.stream().anyMatch(texto::contains);
+    }
+
+    private String comoConversacion(List<TurnoChat> historial) {
+        return historial.stream()
+                .map(turno -> (turno.rol() == RolTurno.CLIENTE ? "Cliente: " : "Grano: ") + turno.texto())
+                .collect(Collectors.joining("\n"));
+    }
+
+    private Long escalarATicket(ChatRequest request) {
+        String mensajesDelCliente = request.historial().stream()
+                .filter(turno -> turno.rol() == RolTurno.CLIENTE)
+                .map(TurnoChat::texto)
+                .collect(Collectors.joining(" | "));
+        if (mensajesDelCliente.length() > MAXIMO_MENSAJE_TICKET) {
+            mensajesDelCliente = mensajesDelCliente.substring(0, MAXIMO_MENSAJE_TICKET);
         }
-        String textoNormalizado = Normalizer.normalize(texto, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "");
-        return PATRON_PROMESAS.matcher(textoNormalizado).find();
+        TicketRespuesta ticket = ticketServicio.crear(new CrearTicketRequest(
+                request.clienteNombre(), request.clienteContacto(), CanalTicket.CHAT_WEB, mensajesDelCliente));
+        return ticket.id();
     }
 }
-

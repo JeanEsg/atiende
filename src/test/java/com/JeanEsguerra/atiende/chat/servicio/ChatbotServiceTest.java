@@ -2,7 +2,6 @@ package com.JeanEsguerra.atiende.chat.servicio;
 
 import com.JeanEsguerra.atiende.chat.dto.ChatRequest;
 import com.JeanEsguerra.atiende.chat.dto.ChatResponse;
-import com.JeanEsguerra.atiende.chat.dto.ChatbotIA;
 import com.JeanEsguerra.atiende.chat.dto.RolTurno;
 import com.JeanEsguerra.atiende.chat.dto.TurnoChat;
 import com.JeanEsguerra.atiende.ia.AsistenteIA;
@@ -27,7 +26,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -74,8 +72,8 @@ class ChatbotServiceTest {
     }
 
     @Test
-    @DisplayName("conversar_preguntaFrecuente_respondeSinEscalarNiCrearTicket")
-    void conversar_preguntaFrecuente_respondeSinEscalarNiCrearTicket() {
+    @DisplayName("responder_preguntaFrecuente_respondeSinEscalarNiCrearTicket")
+    void responder_preguntaFrecuente_respondeSinEscalarNiCrearTicket() {
         ChatRequest request = new ChatRequest(
                 "Carlos",
                 "carlos@correo.com",
@@ -88,10 +86,10 @@ class ChatbotServiceTest {
         RespuestaIA respuestaIA = new RespuestaIA("json", "openai", "gemini", 50, 20, BigDecimal.ZERO, 100L);
         when(asistenteIA.completar(anyString(), anyString())).thenReturn(respuestaIA);
 
-        ChatbotIA chatbotIA = new ChatbotIA("Tenemos molienda fina, media y gruesa.", false);
-        when(lectorJsonIA.leer(eq(respuestaIA), eq(ChatbotIA.class))).thenReturn(chatbotIA);
+        ChatbotService.RespuestaChatbotIA chatbot = new ChatbotService.RespuestaChatbotIA("Tenemos molienda fina, media y gruesa.", false);
+        when(lectorJsonIA.leer(eq(respuestaIA), eq(ChatbotService.RespuestaChatbotIA.class))).thenReturn(chatbot);
 
-        ChatResponse response = chatbotService.conversar(request);
+        ChatResponse response = chatbotService.responder(request);
 
         assertNotNull(response);
         assertEquals("Tenemos molienda fina, media y gruesa.", response.respuesta());
@@ -101,8 +99,8 @@ class ChatbotServiceTest {
     }
 
     @Test
-    @DisplayName("conversar_clientePideHablarConPersona_escalaYRetornaTicketId")
-    void conversar_clientePideHablarConPersona_escalaYRetornaTicketId() {
+    @DisplayName("responder_clientePideHablarConPersona_escalaYRetornaTicketId")
+    void responder_clientePideHablarConPersona_escalaYRetornaTicketId() {
         ChatRequest request = new ChatRequest(
                 "Laura",
                 "laura@correo.com",
@@ -118,8 +116,8 @@ class ChatbotServiceTest {
         RespuestaIA respuestaIA = new RespuestaIA("json", "openai", "gemini", 80, 25, BigDecimal.ZERO, 150L);
         when(asistenteIA.completar(anyString(), anyString())).thenReturn(respuestaIA);
 
-        ChatbotIA chatbotIA = new ChatbotIA("Entiendo, una persona de nuestro equipo te contactará pronto.", true);
-        when(lectorJsonIA.leer(eq(respuestaIA), eq(ChatbotIA.class))).thenReturn(chatbotIA);
+        ChatbotService.RespuestaChatbotIA chatbot = new ChatbotService.RespuestaChatbotIA("Entiendo, una persona de nuestro equipo te contactará pronto.", true);
+        when(lectorJsonIA.leer(eq(respuestaIA), eq(ChatbotService.RespuestaChatbotIA.class))).thenReturn(chatbot);
 
         TicketRespuesta ticketRespuesta = new TicketRespuesta(
                 77L, "Laura", "laura@correo.com", CanalTicket.CHAT_WEB,
@@ -128,7 +126,7 @@ class ChatbotServiceTest {
         );
         when(ticketServicio.crear(any(CrearTicketRequest.class))).thenReturn(ticketRespuesta);
 
-        ChatResponse response = chatbotService.conversar(request);
+        ChatResponse response = chatbotService.responder(request);
 
         assertNotNull(response);
         assertTrue(response.escalado());
@@ -141,8 +139,8 @@ class ChatbotServiceTest {
     }
 
     @Test
-    @DisplayName("conversar_promesaNoPermitida_sustituyeMensajeYEscala")
-    void conversar_promesaNoPermitida_sustituyeMensajeYEscala() {
+    @DisplayName("responder_promesaNoPermitida_sustituyeMensajeYEscala")
+    void responder_promesaNoPermitida_sustituyeMensajeYEscala() {
         ChatRequest request = new ChatRequest(
                 "Pedro",
                 "pedro@correo.com",
@@ -155,9 +153,8 @@ class ChatbotServiceTest {
         RespuestaIA respuestaIA = new RespuestaIA("json", "openai", "gemini", 70, 30, BigDecimal.ZERO, 120L);
         when(asistenteIA.completar(anyString(), anyString())).thenReturn(respuestaIA);
 
-        // La IA promete un descuento indebidamente y sin escalar
-        ChatbotIA chatbotIA = new ChatbotIA("Te regalamos un cupón de descuento del 20% para tu próxima compra.", false);
-        when(lectorJsonIA.leer(eq(respuestaIA), eq(ChatbotIA.class))).thenReturn(chatbotIA);
+        ChatbotService.RespuestaChatbotIA chatbot = new ChatbotService.RespuestaChatbotIA("Te damos un cupón de descuento.", false);
+        when(lectorJsonIA.leer(eq(respuestaIA), eq(ChatbotService.RespuestaChatbotIA.class))).thenReturn(chatbot);
 
         TicketRespuesta ticketRespuesta = new TicketRespuesta(
                 88L, "Pedro", "pedro@correo.com", CanalTicket.CHAT_WEB,
@@ -166,14 +163,12 @@ class ChatbotServiceTest {
         );
         when(ticketServicio.crear(any(CrearTicketRequest.class))).thenReturn(ticketRespuesta);
 
-        ChatResponse response = chatbotService.conversar(request);
+        ChatResponse response = chatbotService.responder(request);
 
         assertNotNull(response);
         assertTrue(response.escalado());
         assertEquals(88L, response.ticketId());
-        assertTrue(response.respuesta().contains("Para gestionar solicitudes sobre descuentos, cupones o reembolsos"));
-        assertFalse(response.respuesta().contains("20%"));
+        assertEquals("Una persona de nuestro equipo revisará su solicitud y lo contactará pronto.", response.respuesta());
         verify(ticketServicio).crear(any(CrearTicketRequest.class));
     }
 }
-
