@@ -1,6 +1,7 @@
 package com.JeanEsguerra.atiende.ticket.servicio;
 
 import com.JeanEsguerra.atiende.ia.AsistenteIA;
+import com.JeanEsguerra.atiende.ia.BibliotecaPrompts;
 import com.JeanEsguerra.atiende.ia.dto.RespuestaIA;
 import com.JeanEsguerra.atiende.ticket.dto.AnalisisSentimientoRespuesta;
 import com.JeanEsguerra.atiende.ticket.excepcion.TicketNoEncontradoException;
@@ -13,17 +14,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SentimientoServicio {
 
-    private static final String INSTRUCCIONES_SENTIMIENTO =
-            "Eres un asistente de atención al cliente de Grano Alto Café. " +
-            "Analiza el sentimiento del mensaje del cliente y responde ÚNICAMENTE con una de estas tres palabras: " +
-            "MOLESTO, NEUTRAL o CONTENTO. No incluyas explicaciones ni texto adicional.";
-
     private final TicketRepositorio ticketRepositorio;
     private final AsistenteIA asistenteIA;
+    private final BibliotecaPrompts bibliotecaPrompts;
 
-    public SentimientoServicio(TicketRepositorio ticketRepositorio, AsistenteIA asistenteIA) {
+    public SentimientoServicio(TicketRepositorio ticketRepositorio, AsistenteIA asistenteIA, BibliotecaPrompts bibliotecaPrompts) {
         this.ticketRepositorio = ticketRepositorio;
         this.asistenteIA = asistenteIA;
+        this.bibliotecaPrompts = bibliotecaPrompts;
     }
 
     @Transactional(readOnly = true)
@@ -31,7 +29,7 @@ public class SentimientoServicio {
         Ticket ticket = ticketRepositorio.findById(id)
                 .orElseThrow(() -> new TicketNoEncontradoException(id));
 
-        RespuestaIA respuestaIA = asistenteIA.completar(INSTRUCCIONES_SENTIMIENTO, ticket.getMensaje());
+        RespuestaIA respuestaIA = asistenteIA.completar(bibliotecaPrompts.cargar("sentimiento"), ticket.getMensaje());
         Sentimiento sentimiento = Sentimiento.desdeTexto(respuestaIA.texto());
 
         return new AnalisisSentimientoRespuesta(
@@ -45,4 +43,3 @@ public class SentimientoServicio {
         );
     }
 }
-

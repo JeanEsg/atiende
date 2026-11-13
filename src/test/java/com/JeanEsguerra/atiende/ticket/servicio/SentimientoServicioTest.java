@@ -1,6 +1,7 @@
 package com.JeanEsguerra.atiende.ticket.servicio;
 
 import com.JeanEsguerra.atiende.ia.AsistenteIA;
+import com.JeanEsguerra.atiende.ia.BibliotecaPrompts;
 import com.JeanEsguerra.atiende.ia.dto.RespuestaIA;
 import com.JeanEsguerra.atiende.ia.excepcion.RespuestaIaInvalidaException;
 import com.JeanEsguerra.atiende.ticket.dto.AnalisisSentimientoRespuesta;
@@ -41,7 +42,7 @@ class SentimientoServicioTest {
 
     @BeforeEach
     void setUp() {
-        sentimientoServicio = new SentimientoServicio(ticketRepositorio, asistenteIA);
+        sentimientoServicio = new SentimientoServicio(ticketRepositorio, asistenteIA, new BibliotecaPrompts());
     }
 
     @Test

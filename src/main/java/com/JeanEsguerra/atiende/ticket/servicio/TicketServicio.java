@@ -1,6 +1,7 @@
 package com.JeanEsguerra.atiende.ticket.servicio;
 
 import com.JeanEsguerra.atiende.ticket.dto.ActualizarEstadoTicketRequest;
+import com.JeanEsguerra.atiende.ticket.dto.ClasificacionIA;
 import com.JeanEsguerra.atiende.ticket.dto.CrearTicketRequest;
 import com.JeanEsguerra.atiende.ticket.dto.TicketRespuesta;
 import com.JeanEsguerra.atiende.ticket.excepcion.TicketNoEncontradoException;
@@ -62,6 +63,19 @@ public class TicketServicio {
         ticket.setEstado(request.estado());
         Ticket ticketActualizado = ticketRepositorio.saveAndFlush(ticket);
         return ticketMapeador.aDto(ticketActualizado);
+    }
+
+    @Transactional
+    public TicketRespuesta aplicarClasificacion(Long id, ClasificacionIA clasificacion, Integer numeroPedido) {
+        Ticket ticket = obtenerTicket(id);
+        ticket.setCategoria(clasificacion.categoria());
+        ticket.setPrioridad(clasificacion.prioridad());
+        ticket.setSentimiento(clasificacion.sentimiento());
+        ticket.setResumen(clasificacion.resumen());
+        ticket.setNumeroPedido(numeroPedido);
+
+        Ticket ticketGuardado = ticketRepositorio.saveAndFlush(ticket);
+        return ticketMapeador.aDto(ticketGuardado);
     }
 
     private Ticket obtenerTicket(Long id) {

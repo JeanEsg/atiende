@@ -39,6 +39,20 @@ public class Ticket {
     @Column(nullable = false, length = 20)
     private PrioridadTicket prioridad;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private Categoria categoria;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private Sentimiento sentimiento;
+
+    @Column(length = 500)
+    private String resumen;
+
+    @Column(name = "numero_pedido")
+    private Integer numeroPedido;
+
     @CreationTimestamp
     @Column(name = "fecha_creacion", nullable = false, updatable = false)
     private LocalDateTime fechaCreacion;
@@ -52,6 +66,12 @@ public class Ticket {
 
     public Ticket(Long id, String clienteNombre, String clienteContacto, CanalTicket canal, String mensaje,
                   EstadoTicket estado, PrioridadTicket prioridad, LocalDateTime fechaCreacion, LocalDateTime fechaActualizacion) {
+        this(id, clienteNombre, clienteContacto, canal, mensaje, estado, prioridad, null, null, null, null, fechaCreacion, fechaActualizacion);
+    }
+
+    public Ticket(Long id, String clienteNombre, String clienteContacto, CanalTicket canal, String mensaje,
+                  EstadoTicket estado, PrioridadTicket prioridad, Categoria categoria, Sentimiento sentimiento,
+                  String resumen, Integer numeroPedido, LocalDateTime fechaCreacion, LocalDateTime fechaActualizacion) {
         this.id = id;
         this.clienteNombre = clienteNombre;
         this.clienteContacto = clienteContacto;
@@ -59,6 +79,10 @@ public class Ticket {
         this.mensaje = mensaje;
         this.estado = estado;
         this.prioridad = prioridad;
+        this.categoria = categoria;
+        this.sentimiento = sentimiento;
+        this.resumen = resumen;
+        this.numeroPedido = numeroPedido;
         this.fechaCreacion = fechaCreacion;
         this.fechaActualizacion = fechaActualizacion;
     }
@@ -73,5 +97,4 @@ public class Ticket {
     void alActualizar() {
         fechaActualizacion = LocalDateTime.now();
     }
-
 }
