@@ -1,14 +1,18 @@
 package com.JeanEsguerra.atiende.ticket.servicio;
 
 import com.JeanEsguerra.atiende.ticket.dto.ActualizarEstadoTicketRequest;
+import com.JeanEsguerra.atiende.ticket.dto.ClasificacionIA;
 import com.JeanEsguerra.atiende.ticket.dto.CrearTicketRequest;
 import com.JeanEsguerra.atiende.ticket.dto.TicketRespuesta;
 import com.JeanEsguerra.atiende.ticket.excepcion.TicketNoEncontradoException;
 import com.JeanEsguerra.atiende.ticket.excepcion.TransicionEstadoNoPermitidaException;
 import com.JeanEsguerra.atiende.ticket.mapeador.TicketMapeador;
 import com.JeanEsguerra.atiende.ticket.modelo.CanalTicket;
+import com.JeanEsguerra.atiende.ticket.modelo.Categoria;
+import com.JeanEsguerra.atiende.ticket.modelo.EstadoIA;
 import com.JeanEsguerra.atiende.ticket.modelo.EstadoTicket;
 import com.JeanEsguerra.atiende.ticket.modelo.PrioridadTicket;
+import com.JeanEsguerra.atiende.ticket.modelo.Sentimiento;
 import com.JeanEsguerra.atiende.ticket.modelo.Ticket;
 import com.JeanEsguerra.atiende.ticket.repositorio.TicketRepositorio;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +22,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -140,5 +145,48 @@ class TicketServicioTest {
 
         verify(ticketRepositorio).findById(id);
         verify(ticketRepositorio, never()).saveAndFlush(any(Ticket.class));
+    }
+
+    @Test
+    @DisplayName("aplicarClasificacion_guardaFechaLimiteYMarcaEstadoIAClasificado")
+    void aplicarClasificacion_guardaFechaLimiteYMarcaEstadoIAClasificado() {
+        Long id = 1L;
+        Ticket ticket = new Ticket(
+                id, "Laura", "laura@correo.com", CanalTicket.WHATSAPP, "Mensaje",
+                EstadoTicket.ABIERTO, PrioridadTicket.MEDIA, LocalDateTime.now(), LocalDateTime.now()
+        );
+        LocalDate fechaLimite = LocalDate.of(2026, 5, 15);
+        ClasificacionIA clasificacion = new ClasificacionIA(
+                Categoria.ENVIO, PrioridadTicket.URGENTE, Sentimiento.MOLESTO,
+                "Pedido retrasado", 1045, "2026-05-15"
+        );
+
+        when(ticketRepositorio.findById(id)).thenReturn(Optional.of(ticket));
+        when(ticketRepositorio.saveAndFlush(any(Ticket.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        TicketRespuesta respuesta = ticketServicio.aplicarClasificacion(id, clasificacion, 1045, fechaLimite);
+
+        assertEquals(fechaLimite, respuesta.fechaLimite());
+        assertEquals(EstadoIA.CLASIFICADO, respuesta.estadoIA());
+    }
+
+    @Test
+    @DisplayName("registrarFalloIA_alLlegarAlMaximoDeIntentos_marcaFallido")
+    void registrarFalloIA_alLlegarAlMaximoDeIntentos_marcaFallido() {
+        Long id = 1L;
+        Ticket ticket = new Ticket(
+                id, "Laura", "laura@correo.com", CanalTicket.WHATSAPP, "Mensaje",
+                EstadoTicket.ABIERTO, PrioridadTicket.MEDIA, LocalDateTime.now(), LocalDateTime.now()
+        );
+        ticket.setEstadoIA(EstadoIA.PENDIENTE);
+        ticket.setIntentosIA(2);
+
+        when(ticketRepositorio.findById(id)).thenReturn(Optional.of(ticket));
+        when(ticketRepositorio.saveAndFlush(any(Ticket.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ticketServicio.registrarFalloIA(id, 3);
+
+        assertEquals(3, ticket.getIntentosIA());
+        assertEquals(EstadoIA.FALLIDO, ticket.getEstadoIA());
     }
 }

@@ -2,10 +2,12 @@ package com.JeanEsguerra.atiende.ticket.dto;
 
 import com.JeanEsguerra.atiende.ticket.modelo.CanalTicket;
 import com.JeanEsguerra.atiende.ticket.modelo.Categoria;
+import com.JeanEsguerra.atiende.ticket.modelo.EstadoIA;
 import com.JeanEsguerra.atiende.ticket.modelo.EstadoTicket;
 import com.JeanEsguerra.atiende.ticket.modelo.PrioridadTicket;
 import com.JeanEsguerra.atiende.ticket.modelo.Sentimiento;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 public record TicketRespuesta(
@@ -21,7 +23,9 @@ public record TicketRespuesta(
         String resumen,
         Integer numeroPedido,
         LocalDateTime fechaCreacion,
-        LocalDateTime fechaActualizacion
+        LocalDateTime fechaActualizacion,
+        LocalDate fechaLimite,
+        EstadoIA estadoIA
 ) {
     public TicketRespuesta(
             Long id,
@@ -34,6 +38,6 @@ public record TicketRespuesta(
             LocalDateTime fechaCreacion,
             LocalDateTime fechaActualizacion
     ) {
-        this(id, clienteNombre, clienteContacto, canal, mensaje, estado, prioridad, null, null, null, null, fechaCreacion, fechaActualizacion);
+        this(id, clienteNombre, clienteContacto, canal, mensaje, estado, prioridad, null, null, null, null, fechaCreacion, fechaActualizacion, null, EstadoIA.PENDIENTE);
     }
 }

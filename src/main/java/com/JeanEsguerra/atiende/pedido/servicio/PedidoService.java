@@ -4,6 +4,7 @@ import com.JeanEsguerra.atiende.pedido.modelo.EstadoPedido;
 import com.JeanEsguerra.atiende.pedido.modelo.Pedido;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
@@ -23,7 +24,8 @@ public class PedidoService {
                         EstadoPedido.ENVIADO,
                         "TransAndina",
                         "TA-778201",
-                        hoy.minusDays(3)
+                        hoy.minusDays(3),
+                        new BigDecimal("65000")
                 ),
                 1046L, new Pedido(
                         1046L,
@@ -31,7 +33,17 @@ public class PedidoService {
                         EstadoPedido.ENTREGADO,
                         "ServiEntrega",
                         "SE-991200",
-                        hoy.minusDays(1)
+                        hoy.minusDays(1),
+                        new BigDecimal("42000")
+                ),
+                1047L, new Pedido(
+                        1047L,
+                        "Café Geisha Especial 500g",
+                        EstadoPedido.PENDIENTE_PAGO,
+                        null,
+                        null,
+                        null,
+                        new BigDecimal("85000")
                 ),
                 1050L, new Pedido(
                         1050L,
@@ -39,7 +51,8 @@ public class PedidoService {
                         EstadoPedido.EN_PREPARACION,
                         "Coordinadora",
                         "CO-334455",
-                        hoy.plusDays(2)
+                        hoy.plusDays(2),
+                        new BigDecimal("72000")
                 )
         );
     }
@@ -58,6 +71,31 @@ public class PedidoService {
         return buscarPorNumero(numero.longValue());
     }
 
+    public int diasDeRetraso(Long numero) {
+        Optional<Pedido> pedidoOpt = buscarPorNumero(numero);
+        if (pedidoOpt.isEmpty()) {
+            return 0;
+        }
+        Pedido pedido = pedidoOpt.get();
+        if (pedido.estado() == EstadoPedido.ENTREGADO
+                || pedido.estado() == EstadoPedido.PENDIENTE_PAGO
+                || pedido.entregaEstimada() == null) {
+            return 0;
+        }
+        LocalDate hoy = LocalDate.now();
+        if (!pedido.entregaEstimada().isBefore(hoy)) {
+            return 0;
+        }
+        return (int) ChronoUnit.DAYS.between(pedido.entregaEstimada(), hoy);
+    }
+
+    public int diasDeRetraso(Integer numero) {
+        if (numero == null) {
+            return 0;
+        }
+        return diasDeRetraso(numero.longValue());
+    }
+
     public String datosVerificados(Long numero) {
         Optional<Pedido> pedidoOpt = buscarPorNumero(numero);
         if (pedidoOpt.isEmpty()) {
@@ -65,17 +103,22 @@ public class PedidoService {
         }
 
         Pedido pedido = pedidoOpt.get();
-        LocalDate hoy = LocalDate.now();
         StringBuilder sb = new StringBuilder();
         sb.append("Pedido #").append(pedido.numero()).append("\n");
         sb.append("Producto: ").append(pedido.producto()).append("\n");
         sb.append("Estado: ").append(pedido.estado()).append("\n");
-        sb.append("Transportadora: ").append(pedido.transportadora()).append("\n");
-        sb.append("Número de guía: ").append(pedido.numeroGuia()).append("\n");
-        sb.append("Fecha estimada de entrega: ").append(pedido.entregaEstimada()).append("\n");
+        if (pedido.transportadora() != null) {
+            sb.append("Transportadora: ").append(pedido.transportadora()).append("\n");
+        }
+        if (pedido.numeroGuia() != null) {
+            sb.append("Número de guía: ").append(pedido.numeroGuia()).append("\n");
+        }
+        if (pedido.entregaEstimada() != null) {
+            sb.append("Fecha estimada de entrega: ").append(pedido.entregaEstimada()).append("\n");
+        }
 
-        if (pedido.estado() != EstadoPedido.ENTREGADO && pedido.entregaEstimada().isBefore(hoy)) {
-            long diasRetraso = ChronoUnit.DAYS.between(pedido.entregaEstimada(), hoy);
+        int diasRetraso = diasDeRetraso(numero);
+        if (diasRetraso > 0) {
             sb.append("Días de retraso: ").append(diasRetraso).append(" días de retraso\n");
         }
 

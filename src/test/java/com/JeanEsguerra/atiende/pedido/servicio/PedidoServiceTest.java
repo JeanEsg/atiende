@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -55,5 +56,26 @@ class PedidoServiceTest {
     void datosVerificados_pedidoInexistenteONulo_retornaCadenaVacia() {
         assertEquals("", pedidoService.datosVerificados(9999L));
         assertEquals("", pedidoService.datosVerificados((Long) null));
+    }
+
+    @Test
+    @DisplayName("buscarPorNumero_pedido1047_estaPendienteDePagoYTieneTotal")
+    void buscarPorNumero_pedido1047_estaPendienteDePagoYTieneTotal() {
+        Optional<Pedido> p1047 = pedidoService.buscarPorNumero(1047L);
+
+        assertTrue(p1047.isPresent());
+        assertEquals(EstadoPedido.PENDIENTE_PAGO, p1047.get().estado());
+        assertTrue(p1047.get().total().compareTo(BigDecimal.ZERO) > 0);
+    }
+
+    @Test
+    @DisplayName("diasDeRetraso_calculaRetrasoCorrectoSegunEstadoYFecha")
+    void diasDeRetraso_calculaRetrasoCorrectoSegunEstadoYFecha() {
+        assertEquals(3, pedidoService.diasDeRetraso(1045L));
+        assertEquals(3, pedidoService.diasDeRetraso(1045));
+        assertEquals(0, pedidoService.diasDeRetraso(1046L));
+        assertEquals(0, pedidoService.diasDeRetraso(1047L));
+        assertEquals(0, pedidoService.diasDeRetraso(1050L));
+        assertEquals(0, pedidoService.diasDeRetraso((Integer) null));
     }
 }

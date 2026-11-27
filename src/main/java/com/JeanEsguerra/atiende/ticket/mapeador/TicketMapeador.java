@@ -2,6 +2,7 @@ package com.JeanEsguerra.atiende.ticket.mapeador;
 
 import com.JeanEsguerra.atiende.ticket.dto.CrearTicketRequest;
 import com.JeanEsguerra.atiende.ticket.dto.TicketRespuesta;
+import com.JeanEsguerra.atiende.ticket.modelo.EstadoIA;
 import com.JeanEsguerra.atiende.ticket.modelo.EstadoTicket;
 import com.JeanEsguerra.atiende.ticket.modelo.PrioridadTicket;
 import com.JeanEsguerra.atiende.ticket.modelo.Ticket;
@@ -20,9 +21,11 @@ public class TicketMapeador {
         ticket.setClienteContacto(request.clienteContacto());
         ticket.setCanal(request.canal());
         ticket.setMensaje(request.mensaje());
-        // Regla 1 de la SPEC: todo ticket nuevo nace ABIERTO y con prioridad MEDIA
+        // Regla 1 de la SPEC: todo ticket nuevo nace ABIERTO, con prioridad MEDIA y estadoIA PENDIENTE
         ticket.setEstado(EstadoTicket.ABIERTO);
         ticket.setPrioridad(PrioridadTicket.MEDIA);
+        ticket.setEstadoIA(EstadoIA.PENDIENTE);
+        ticket.setIntentosIA(0);
 
         return ticket;
     }
@@ -45,7 +48,9 @@ public class TicketMapeador {
                 ticket.getResumen(),
                 ticket.getNumeroPedido(),
                 ticket.getFechaCreacion(),
-                ticket.getFechaActualizacion()
+                ticket.getFechaActualizacion(),
+                ticket.getFechaLimite(),
+                ticket.getEstadoIA()
         );
     }
 }

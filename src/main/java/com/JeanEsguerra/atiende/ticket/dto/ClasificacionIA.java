@@ -9,7 +9,8 @@ public record ClasificacionIA(
         PrioridadTicket prioridad,
         Sentimiento sentimiento,
         String resumen,
-        Integer numeroPedido
+        Integer numeroPedido,
+        String fechaLimite
 ) {
     public boolean estaCompleta() {
         return categoria != null

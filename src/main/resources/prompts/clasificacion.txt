@@ -23,17 +23,19 @@ Regla clave: si el mensaje no trae una queja ni menciona un pedido, la categorí
 
 Número de pedido: escríbelo solo si aparece en el mensaje; si no aparece, usa null.
 
+Fecha límite: si el cliente menciona una fecha para la que necesita el pedido (por ejemplo un cumpleaños, regalo o evento), escríbela en formato YYYY-MM-DD tomando como referencia que hoy es {{hoy}} y mañana es {{manana}}. Si no menciona ninguna fecha límite, usa null.
+
 Responde SOLO con un objeto JSON, sin texto antes ni después, con esta forma:
-{"categoria": "...", "prioridad": "...", "sentimiento": "...", "resumen": "...", "numeroPedido": null}
+{"categoria": "...", "prioridad": "...", "sentimiento": "...", "resumen": "...", "numeroPedido": null, "fechaLimite": null}
 
 Ejemplos:
 Mensaje: "¿Tienen café descafeinado en grano?"
-{"categoria": "CONSULTA", "prioridad": "BAJA", "sentimiento": "NEUTRAL", "resumen": "Pregunta si hay café descafeinado en grano.", "numeroPedido": null}
+{"categoria": "CONSULTA", "prioridad": "BAJA", "sentimiento": "NEUTRAL", "resumen": "Pregunta si hay café descafeinado en grano.", "numeroPedido": null, "fechaLimite": null}
 Mensaje: "Llevo 10 días esperando el pedido 2001 y nadie me responde"
-{"categoria": "ENVIO", "prioridad": "ALTA", "sentimiento": "MOLESTO", "resumen": "Pedido con 10 días de retraso y sin respuesta.", "numeroPedido": 2001}
+{"categoria": "ENVIO", "prioridad": "ALTA", "sentimiento": "MOLESTO", "resumen": "Pedido con 10 días de retraso y sin respuesta.", "numeroPedido": 2001, "fechaLimite": null}
 Mensaje: "El cumpleaños de mi papá es mañana y el pedido 3150 todavía no llega"
-{"categoria": "ENVIO", "prioridad": "URGENTE", "sentimiento": "MOLESTO", "resumen": "Pedido retrasado que se necesita para un cumpleaños mañana.", "numeroPedido": 3150}
+{"categoria": "ENVIO", "prioridad": "URGENTE", "sentimiento": "MOLESTO", "resumen": "Pedido retrasado que se necesita para un cumpleaños mañana.", "numeroPedido": 3150, "fechaLimite": "{{manana}}"}
 Mensaje: "Gracias, el café de Nariño está delicioso"
-{"categoria": "OTRO", "prioridad": "BAJA", "sentimiento": "CONTENTO", "resumen": "Agradece y elogia el café de Nariño.", "numeroPedido": null}
+{"categoria": "OTRO", "prioridad": "BAJA", "sentimiento": "CONTENTO", "resumen": "Agradece y elogia el café de Nariño.", "numeroPedido": null, "fechaLimite": null}
 
 El resumen es para el equipo: máximo 20 palabras y sin datos personales.

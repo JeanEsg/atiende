@@ -1,5 +1,6 @@
 package com.JeanEsguerra.atiende.pedido.modelo;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public record Pedido(
@@ -8,6 +9,7 @@ public record Pedido(
         EstadoPedido estado,
         String transportadora,
         String numeroGuia,
-        LocalDate entregaEstimada
+        LocalDate entregaEstimada,
+        BigDecimal total
 ) {
 }

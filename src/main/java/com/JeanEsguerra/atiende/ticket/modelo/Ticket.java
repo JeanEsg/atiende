@@ -6,6 +6,7 @@ import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Setter
@@ -61,17 +62,29 @@ public class Ticket {
     @Column(name = "fecha_actualizacion", nullable = false)
     private LocalDateTime fechaActualizacion;
 
+    @Column(name = "fecha_limite")
+    private LocalDate fechaLimite;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado_ia", nullable = false, length = 20)
+    private EstadoIA estadoIA = EstadoIA.PENDIENTE;
+
+    @Column(name = "intentos_ia", nullable = false)
+    private int intentosIA;
+
     public Ticket() {
     }
 
     public Ticket(Long id, String clienteNombre, String clienteContacto, CanalTicket canal, String mensaje,
-                  EstadoTicket estado, PrioridadTicket prioridad, LocalDateTime fechaCreacion, LocalDateTime fechaActualizacion) {
-        this(id, clienteNombre, clienteContacto, canal, mensaje, estado, prioridad, null, null, null, null, fechaCreacion, fechaActualizacion);
+            EstadoTicket estado, PrioridadTicket prioridad, LocalDateTime fechaCreacion,
+            LocalDateTime fechaActualizacion) {
+        this(id, clienteNombre, clienteContacto, canal, mensaje, estado, prioridad, null, null, null, null,
+                fechaCreacion, fechaActualizacion);
     }
 
     public Ticket(Long id, String clienteNombre, String clienteContacto, CanalTicket canal, String mensaje,
-                  EstadoTicket estado, PrioridadTicket prioridad, Categoria categoria, Sentimiento sentimiento,
-                  String resumen, Integer numeroPedido, LocalDateTime fechaCreacion, LocalDateTime fechaActualizacion) {
+            EstadoTicket estado, PrioridadTicket prioridad, Categoria categoria, Sentimiento sentimiento,
+            String resumen, Integer numeroPedido, LocalDateTime fechaCreacion, LocalDateTime fechaActualizacion) {
         this.id = id;
         this.clienteNombre = clienteNombre;
         this.clienteContacto = clienteContacto;
@@ -91,6 +104,9 @@ public class Ticket {
     void alCrear() {
         fechaCreacion = LocalDateTime.now();
         fechaActualizacion = fechaCreacion;
+        if (estadoIA == null) {
+            estadoIA = EstadoIA.PENDIENTE;
+        }
     }
 
     @PreUpdate
