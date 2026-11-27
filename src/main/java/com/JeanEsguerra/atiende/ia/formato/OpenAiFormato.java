@@ -10,9 +10,38 @@ public final class OpenAiFormato {
 
     public record Peticion(
             String model,
-            List<Mensaje> messages,
+            List<MensajePeticion> messages,
             @JsonProperty("max_tokens") int maxTokens,
             double temperature
+    ) {
+    }
+
+    public record MensajePeticion(
+            String role,
+            Object content
+    ) {
+    }
+
+    public record ParteTexto(
+            String type,
+            String text
+    ) {
+        public static ParteTexto de(String text) {
+            return new ParteTexto("text", text);
+        }
+    }
+
+    public record ParteImagen(
+            String type,
+            @JsonProperty("image_url") ImagenUrl imageUrl
+    ) {
+        public static ParteImagen desdeDataUrl(String tipoArchivo, String base64) {
+            return new ParteImagen("image_url", new ImagenUrl("data:" + tipoArchivo + ";base64," + base64));
+        }
+    }
+
+    public record ImagenUrl(
+            String url
     ) {
     }
 

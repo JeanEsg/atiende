@@ -3,6 +3,7 @@ package com.JeanEsguerra.atiende.compartido.controlador;
 import com.JeanEsguerra.atiende.compartido.dto.ErrorRespuesta;
 import com.JeanEsguerra.atiende.ia.excepcion.IaNoDisponibleException;
 import com.JeanEsguerra.atiende.ia.excepcion.RespuestaIaInvalidaException;
+import com.JeanEsguerra.atiende.ticket.excepcion.ArchivoNoValidoException;
 import com.JeanEsguerra.atiende.ticket.excepcion.TicketNoEncontradoException;
 import com.JeanEsguerra.atiende.ticket.excepcion.TransicionEstadoNoPermitidaException;
 import org.springframework.http.HttpStatus;
@@ -12,6 +13,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
@@ -91,6 +94,29 @@ public class ManejadorExcepcionesGlobal {
                 LocalDateTime.now()
         );
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(respuesta);
+    }
+
+    @ExceptionHandler({ArchivoNoValidoException.class, MissingServletRequestPartException.class})
+    public ResponseEntity<ErrorRespuesta> manejarArchivoNoValido(Exception ex) {
+        ErrorRespuesta respuesta = new ErrorRespuesta(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                ex.getMessage(),
+                LocalDateTime.now()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(respuesta);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorRespuesta> manejarArchivoMuyGrande(MaxUploadSizeExceededException ex) {
+        HttpStatus estado = HttpStatus.valueOf(413);
+        ErrorRespuesta respuesta = new ErrorRespuesta(
+                estado.value(),
+                estado.getReasonPhrase(),
+                "El archivo supera el tamaño máximo permitido de 2 MB",
+                LocalDateTime.now()
+        );
+        return ResponseEntity.status(estado).body(respuesta);
     }
 
     @ExceptionHandler(Exception.class)

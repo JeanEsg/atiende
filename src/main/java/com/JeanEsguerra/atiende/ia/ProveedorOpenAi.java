@@ -11,6 +11,7 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.util.Base64;
 import java.util.List;
 
 @Component
@@ -40,11 +41,41 @@ public class ProveedorOpenAi implements ProveedorIA {
     public RespuestaIA completar(String instrucciones, String mensaje) {
         OpenAiFormato.Peticion peticion = new OpenAiFormato.Peticion(
                 config.modelo(),
-                List.of(new OpenAiFormato.Mensaje("system", instrucciones),
-                        new OpenAiFormato.Mensaje("user", mensaje)),
+                List.of(
+                        new OpenAiFormato.MensajePeticion("system", instrucciones),
+                        new OpenAiFormato.MensajePeticion("user", mensaje)
+                ),
                 maxTokens,
-                0.0);
+                0.0
+        );
+        return ejecutar(peticion);
+    }
 
+    @Override
+    public RespuestaIA completarConArchivo(
+            String instrucciones,
+            String mensaje,
+            byte[] archivo,
+            String tipoArchivo
+    ) {
+        String base64 = Base64.getEncoder().encodeToString(archivo);
+        List<Object> partesUsuario = List.of(
+                OpenAiFormato.ParteTexto.de(mensaje),
+                OpenAiFormato.ParteImagen.desdeDataUrl(tipoArchivo, base64)
+        );
+        OpenAiFormato.Peticion peticion = new OpenAiFormato.Peticion(
+                config.modelo(),
+                List.of(
+                        new OpenAiFormato.MensajePeticion("system", instrucciones),
+                        new OpenAiFormato.MensajePeticion("user", partesUsuario)
+                ),
+                maxTokens,
+                0.0
+        );
+        return ejecutar(peticion);
+    }
+
+    private RespuestaIA ejecutar(OpenAiFormato.Peticion peticion) {
         long inicio = System.currentTimeMillis();
         OpenAiFormato.Respuesta respuesta = enviar(peticion);
         long milisegundos = System.currentTimeMillis() - inicio;

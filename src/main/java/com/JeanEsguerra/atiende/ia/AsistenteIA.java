@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.function.Function;
 
 @Component
 public class AsistenteIA {
@@ -21,13 +22,28 @@ public class AsistenteIA {
     }
 
     public RespuestaIA completar(String instrucciones, String mensaje) {
+        return ejecutarConRespaldo(proveedor -> proveedor.completar(instrucciones, mensaje));
+    }
+
+    public RespuestaIA completarConArchivo(
+            String instrucciones,
+            String mensaje,
+            byte[] archivo,
+            String tipoArchivo
+    ) {
+        return ejecutarConRespaldo(
+                proveedor -> proveedor.completarConArchivo(instrucciones, mensaje, archivo, tipoArchivo)
+        );
+    }
+
+    private RespuestaIA ejecutarConRespaldo(Function<ProveedorIA, RespuestaIA> invocacion) {
         if (proveedores == null || proveedores.isEmpty()) {
             throw new IaNoDisponibleException("No hay proveedores de IA configurados");
         }
 
         for (ProveedorIA proveedor : proveedores) {
             try {
-                return proveedor.completar(instrucciones, mensaje);
+                return invocacion.apply(proveedor);
             } catch (ProveedorIAException ex) {
                 if (ex.isErrorDeConfiguracion()) {
                     log.error("Error de configuración en proveedor {}: {}", proveedor.nombre(), ex.getMessage());

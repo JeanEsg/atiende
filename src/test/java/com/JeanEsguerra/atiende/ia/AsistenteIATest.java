@@ -99,6 +99,36 @@ class AsistenteIATest {
         );
     }
 
+    @Test
+    @DisplayName("completarConArchivo_primerProveedorNoSoportaArchivos_usaSegundoProveedor")
+    void completarConArchivo_primerProveedorNoSoportaArchivos_usaSegundoProveedor() {
+        ProveedorStub sinSoporte = new ProveedorStub("claude", new RespuestaIA("texto", "claude", "modelo", 1, 1, BigDecimal.ZERO, 10L));
+        RespuestaIA respuestaEsperada = new RespuestaIA("{\"esComprobante\":true}", "openai", "gemini", 50, 20, BigDecimal.ZERO, 80L);
+        ProveedorIA conSoporte = new ProveedorIA() {
+            @Override
+            public String nombre() {
+                return "openai";
+            }
+
+            @Override
+            public RespuestaIA completar(String instrucciones, String mensaje) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public RespuestaIA completarConArchivo(String instrucciones, String mensaje, byte[] archivo, String tipoArchivo) {
+                return respuestaEsperada;
+            }
+        };
+
+        AsistenteIA asistenteIA = new AsistenteIA(List.of(sinSoporte, conSoporte));
+        RespuestaIA respuesta = asistenteIA.completarConArchivo("inst", "msg", new byte[]{1, 2, 3}, "image/png");
+
+        assertNotNull(respuesta);
+        assertEquals("openai", respuesta.proveedor());
+        assertEquals("{\"esComprobante\":true}", respuesta.texto());
+    }
+
     private static class ProveedorStub implements ProveedorIA {
         private final String nombre;
         private final RespuestaIA respuesta;
